@@ -1,3 +1,4 @@
+import { createDemoListings } from "../lib/demo-data";
 import type { Listing, Offer } from "../lib/market";
 export type { Listing, Role } from "../lib/market";
 const u = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=70`;
@@ -13,7 +14,7 @@ function crop(id: string, name: string, category: string, farmerId: string, loca
   return { id, crop: name, category, farmerId, location, qty, unit, price, harvest, image, description, members: [], messages: [], offers: [], samples: [], ...extra };
 }
 const accepted = (id: string, buyerId: string, qty: number, price: number): Offer => ({ id, buyerId, qty, price, members: [], status: "accepted", delivery: { transport: "open", fares: [], progress: 0 } });
-export const initialListings: Listing[] = [
+export const showcaseListings: Listing[] = [
   crop("1", "Red Tomatoes", "Vegetable", "F001", "Bogura", 1200, "kg", 38, "2026-12-12", IMAGES.Tomato, "Fresh-picked, pesticide-free tomatoes. Packed in reusable crates.", { messages: [{ from: "Dhaka Fresh Mart", role: "buyer", text: "Can you do 34 Tk/kg for the full lot?", price: 34 }, { from: "Rahim Uddin", role: "farmer", text: "36 is my best for the full lot.", price: 36 }] }),
   crop("2", "Diamond Potatoes", "Vegetable", "F001", "Bogura", 100, "kg", 22, "2026-12-20", IMAGES.Potato, "Large, clean potatoes. Small quantities welcome; collected fresh from our farm."),
   crop("3", "Miniket Rice", "Grain", "F003", "Dinajpur", 80, "maund", 2600, "2027-01-05", IMAGES.Rice, "Fine grain rice, moisture tested at 13%. Mill-ready sacks."),
@@ -27,3 +28,4 @@ export const initialListings: Listing[] = [
   crop("11", "Market Fresh Cauliflower", "Vegetable", "F005", "Jashore", 800, "piece", 28, "2026-12-18", IMAGES.Cauliflower, "Tender winter cauliflower, individually wrapped for local markets.", { samples: [{ id: "seed-sample", buyerId: "B002", qty: 2, note: "Please share two heads to check the size and freshness.", status: "pending" }] }),
   crop("12", "Golden Milling Wheat", "Grain", "F006", "Thakurgaon", 350, "maund", 1450, "2027-03-25", IMAGES.Wheat, "Clean, uniform grain. Bulk transport can be arranged after approval."),
 ];
+export const initialListings: Listing[] = [...showcaseListings, ...createDemoListings(IMAGES)];

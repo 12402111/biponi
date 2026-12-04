@@ -1,3 +1,5 @@
+import { assistantGreeting, chooseClearVoice, clearSpeechSettings } from "../lib/assistant-speech";
+import { useLanguage, LanguageSelect } from './language-context';
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Mic, RotateCcw, Send, Square, Volume2, X } from "lucide-react";
 import { Button } from "./ui/button";
@@ -37,6 +39,7 @@ const roleNames: Record<Role, string> = { farmer: "কৃষক", buyer: "ক্
 const bengaliNumbers = ["", "১", "২", "৩", "৪", "৫"];
 
 function FarmerAvatar({ large = false }: { large?: boolean }) {
+  const { t, language } = useLanguage();
   return (
     <img
       src={farmerChatIcon.url}
@@ -48,6 +51,7 @@ function FarmerAvatar({ large = false }: { large?: boolean }) {
 }
 
 export function VoiceAssistant({ role }: { role: Role }) {
+  const { t, language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [stage, setStage] = useState<Stage>("menu");
   const [selected, setSelected] = useState<VoiceService | null>(null);
@@ -61,14 +65,21 @@ export function VoiceAssistant({ role }: { role: Role }) {
   const [voiceSupported, setVoiceSupported] = useState(true);
   const recognitionRef = useRef<VoiceRecognition | null>(null);
   const options = voiceMenus[role];
-  const greeting = `নমস্কার! আমি বিপণির সহচরী। ${roleNames[role]} হিসেবে আপনাকে স্বাগতম। যে সেবাটি চান, সেই নম্বরটি বলুন বা চাপুন।`;
+  const greeting = assistantGreeting[language];
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [voiceName, setVoiceName] = useState("");
+  const audioRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   useEffect(() => {
     const speechWindow = window as SpeechWindow;
     setVoiceSupported(
       Boolean(speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition),
     );
+    const loadVoices = () => setVoices(window.speechSynthesis?.getVoices() ?? []);
+    loadVoices();
+    window.speechSynthesis?.addEventListener("voiceschanged", loadVoices);
     return () => {
+      window.speechSynthesis?.removeEventListener("voiceschanged", loadVoices);
       recognitionRef.current?.abort();
       window.speechSynthesis?.cancel();
     };
@@ -77,20 +88,26 @@ export function VoiceAssistant({ role }: { role: Role }) {
   function speak(text: string) {
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "bn-BD";
-    utterance.rate = 0.92;
-    utterance.pitch = 1.05;
-    const banglaVoice = window.speechSynthesis
-      .getVoices()
-      .find((voice) => voice.lang.toLowerCase().startsWith("bn"));
-    if (banglaVoice) utterance.voice = banglaVoice;
+    const available = window.speechSynthesis.getVoices();
+    const voice = available.find(v => v.name === voiceName && v.lang.startsWith(language)) ?? chooseClearVoice(available, language);
+    if (!voice && language === "bn") {
+      setError("No Bengali voice is installed on this device. You can still use the buttons and type answers.");
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(t(text));
+    utterance.lang = language === "bn" ? "bn-BD" : "en-GB";
+    Object.assign(utterance, clearSpeechSettings);
+    if (voice) utterance.voice = voice;
+    audioRef.current = utterance;
+    utterance.onend = () => { audioRef.current = null; };
     window.speechSynthesis.speak(utterance);
   }
+  const spokenMenu = options.map(option => language === "bn" ? option.spoken : `${option.id}. ${t(option.label)}`).join("। ");
+  useEffect(() => { window.speechSynthesis?.cancel(); recognitionRef.current?.abort(); setListening(false); }, [language]);
 
   function openAssistant() {
     setOpen(true);
-    speak(`${greeting} ${options.map((option) => option.spoken).join("। ")}।`);
+    speak(`${greeting} ${spokenMenu}।`);
   }
 
   function stopListening() {
@@ -109,7 +126,7 @@ export function VoiceAssistant({ role }: { role: Role }) {
     setError("");
     const text = "যে সেবাটি চান, সেই নম্বরটি বলুন বা নিচে চাপুন।";
     setMessage(text);
-    if (speakMenu) speak(`${text} ${options.map((option) => option.spoken).join("। ")}।`);
+    if (speakMenu) speak(`${text} ${spokenMenu}।`);
   }
 
   function choose(choice: number) {
@@ -194,7 +211,7 @@ export function VoiceAssistant({ role }: { role: Role }) {
     window.speechSynthesis?.cancel();
     const recognition = new Recognition();
     recognitionRef.current = recognition;
-    recognition.lang = "bn-BD";
+    recognition.lang = language === "bn" ? "bn-BD" : "en-GB";
     recognition.interimResults = false;
     recognition.maxAlternatives = 1;
     recognition.onresult = (event) => {
@@ -225,33 +242,31 @@ export function VoiceAssistant({ role }: { role: Role }) {
     return (
       <Button
         variant="outline"
-        className="fixed bottom-4 right-4 z-40 size-28 overflow-hidden rounded-full bg-card p-0 shadow-lg sm:size-32"
+        className="fixed bottom-4 right-4 z-40 flex h-24 w-20 flex-col gap-0 rounded-lg bg-card p-1 shadow-lg sm:h-28 sm:w-24"
         onClick={openAssistant}
-        aria-label="সহচরী বার্তালাপ খুলুন"
-        title="সহচরী বার্তালাপ"
+        aria-label={t("সহচরী বার্তালাপ খুলুন")}
+        title={t("সহচরী বার্তালাপ")}
       >
-        <FarmerAvatar large />
+        <span className="block size-16 sm:size-20"><FarmerAvatar large /></span><span className="font-bengali text-sm font-semibold text-primary">সহচরী</span>
       </Button>
     );
 
   return (
     <section
       className="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-h-[90vh] max-w-md flex-col overflow-hidden rounded-xl border bg-card shadow-2xl sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-96"
-      aria-label="সহচরী বার্তালাপ"
+      aria-label={t("সহচরী বার্তালাপ")}
     >
       <header className="flex items-center gap-3 border-b bg-secondary/50 p-4">
         <FarmerAvatar />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl font-semibold">সহচরী বার্তালাপ</h2>
+          <h2 className="font-display text-xl font-semibold">{t("সহচরী বার্তালাপ")}</h2>
           <p className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Volume2 className="size-3.5" />
-            বাংলায় বলুন · {roleNames[role]} সেবা
-          </p>
+            <Volume2 className="size-3.5" />{t("বাংলায় বলুন · ")}{roleNames[role]}{t("সেবা ")}</p>
         </div>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="সহচরী বার্তালাপ বন্ধ করুন"
+          aria-label={t("সহচরী বার্তালাপ বন্ধ করুন")}
           onClick={() => {
             stopListening();
             window.speechSynthesis?.cancel();
@@ -263,7 +278,7 @@ export function VoiceAssistant({ role }: { role: Role }) {
       </header>
       <div className="space-y-4 overflow-y-auto p-4">
         <div className="rounded-lg bg-muted p-3 text-sm leading-relaxed" aria-live="polite">
-          {message}
+          {t(message)}
         </div>
         {stage === "menu" && (
           <div className="space-y-2">
@@ -275,9 +290,9 @@ export function VoiceAssistant({ role }: { role: Role }) {
                 className="flex w-full items-center gap-3 rounded-lg border bg-background p-3 text-left text-sm transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring"
               >
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary font-semibold text-primary-foreground">
-                  {bengaliNumbers[option.id]}
+                  {t(bengaliNumbers[option.id])}
                 </span>
-                <span className="flex-1">{option.label}</span>
+                <span className="flex-1">{t(option.label)}</span>
                 <Mic className="size-4 shrink-0 text-muted-foreground" />
               </button>
             ))}
@@ -286,49 +301,45 @@ export function VoiceAssistant({ role }: { role: Role }) {
         {(stage === "district" || stage === "id") && (
           <form onSubmit={answerForm} className="space-y-2">
             <label className="block text-xs font-medium">
-              {stage === "district" ? "আপনার জেলা" : "আপনার আইডি"}
+              {t(stage === "district" ? "আপনার জেলা" : "আপনার আইডি")}
             </label>
             <div className="flex gap-2">
               <input
                 autoFocus
                 value={answer}
                 onChange={(event) => setAnswer(event.target.value)}
-                aria-label={stage === "district" ? "আপনার জেলা" : "আপনার আইডি"}
-                placeholder={stage === "district" ? "যেমন: বগুড়া" : "যেমন: F001"}
+                aria-label={t(stage === "district" ? "আপনার জেলা" : "আপনার আইডি")}
+                placeholder={t(stage === "district" ? "যেমন: বগুড়া" : "যেমন: F001")}
                 className={field}
               />
-              <Button type="submit" size="icon" aria-label="উত্তর পাঠান">
+              <Button type="submit" size="icon" aria-label={t("উত্তর পাঠান")}>
                 <Send />
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              বলতে মাইক্রোফোনে চাপুন, অথবা লিখে পাঠান।
-            </p>
+            <p className="text-xs text-muted-foreground">{t("বলতে মাইক্রোফোনে চাপুন, অথবা লিখে পাঠান। ")}</p>
           </form>
         )}
         {stage === "done" && (
           <Button variant="outline" className="w-full" onClick={() => reset()}>
-            <RotateCcw />
-            আবার সেবা বেছে নিন
-          </Button>
+            <RotateCcw />{t("আবার সেবা বেছে নিন ")}</Button>
         )}
         {transcript && (
           <p className="rounded bg-secondary/50 p-2 text-xs text-secondary-foreground">
-            <b>আপনি বলেছেন:</b> {transcript}
+            <b>{t("আপনি বলেছেন:")}</b> {t(transcript)}
           </p>
         )}
         {error && (
           <p role="alert" className="text-xs text-destructive">
-            {error}
+            {t(error)}
           </p>
         )}
         {accountId && stage === "done" && (
-          <p className="text-xs text-muted-foreground">
-            জেলা: {district} · আইডি: {accountId}
+          <p className="text-xs text-muted-foreground">{t("জেলা: ")}{t(district)}{t("· আইডি: ")}{accountId}
           </p>
         )}
       </div>
-      <footer className="border-t p-4">
+      <footer className="space-y-2 border-t p-4">
+        <label className="block text-xs text-muted-foreground">{t("Voice")}<select aria-label={t("Voice")} value={voiceName} onChange={e => setVoiceName(e.target.value)} className="map-select mt-1"><option value="">{t("Best available voice")}</option>{voices.filter(v => v.lang.startsWith(language)).map(v => <option key={v.name} value={v.name}>{v.name}</option>)}</select></label>
         <Button
           variant={listening ? "destructive" : "default"}
           className="w-full"
@@ -336,15 +347,13 @@ export function VoiceAssistant({ role }: { role: Role }) {
           disabled={!voiceSupported || stage === "done"}
         >
           {listening ? <Square /> : <Mic />}
-          {listening
+          {t(listening
             ? "শুনছি… থামাতে চাপুন"
             : voiceSupported
               ? "বলতে মাইক্রোফোনে চাপুন"
-              : "কণ্ঠস্বর এই ব্রাউজারে নেই"}
+              : "কণ্ঠস্বর এই ব্রাউজারে নেই")}
         </Button>
-        <p className="mt-2 text-center text-[11px] text-muted-foreground">
-          ডেমো সহচরী · নম্বর বলুন বা চাপুন · কোনো তথ্য সংরক্ষণ হয় না
-        </p>
+        <p className="mt-2 text-center text-[11px] text-muted-foreground">{t("ডেমো সহচরী · নম্বর বলুন বা চাপুন · কোনো তথ্য সংরক্ষণ হয় না ")}</p>
       </footer>
     </section>
   );
