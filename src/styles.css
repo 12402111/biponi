@@ -164,3 +164,40 @@ progress { background: var(--muted); color: var(--primary); accent-color: var(--
 progress::-webkit-progress-bar { background: var(--muted); }
 progress::-webkit-progress-value { background: var(--primary); }
 progress::-moz-progress-bar { background: var(--primary); }
+
+:root, .dark {
+  --map-water: oklch(0.94 0.028 215);
+  --map-outline: oklch(0.42 0.035 145);
+  --heat-zero: oklch(1 0 0);
+  --heat-one: oklch(0.96 0.085 100);
+  --heat-two: oklch(0.89 0.15 90);
+  --heat-three: oklch(0.84 0.10 35);
+  --heat-four: oklch(0.68 0.17 28);
+  --heat-five: oklch(0.52 0.20 27);
+}
+@theme inline { --color-map-water: var(--map-water); }
+.crop-analysis { font-family: "Noto Sans Bengali", var(--font-sans); }
+.map-surface { height: 660px; }
+.map-viewport, .map-content { width: 100% !important; height: 100% !important; }
+.map-svg { display: block; width: 100%; height: 100%; }
+.map-region { stroke: var(--map-outline); stroke-width: 0.8; cursor: pointer; transition: fill .2s, opacity .2s; }
+.map-region:hover, .map-region:focus { stroke: var(--primary); stroke-width: 3; outline: none; }
+.map-selected { stroke: var(--primary); stroke-width: 2; }
+.map-local { stroke-width: .4; }
+.map-local:hover, .map-local:focus { stroke-width: 1.2; }
+.map-dimmed { opacity: .3; }
+.map-label { fill: var(--foreground); font-size: 10px; pointer-events: none; paint-order: stroke; stroke: var(--card); stroke-width: 2px; stroke-linejoin: round; }
+.map-label-local { font-size: 4px; stroke-width: .8px; }
+.map-sea-label { fill: var(--muted-foreground); font-size: 20px; }
+.heat-0 { fill: var(--heat-zero); background: var(--heat-zero); }
+.heat-1 { fill: var(--heat-one); background: var(--heat-one); }
+.heat-2 { fill: var(--heat-two); background: var(--heat-two); }
+.heat-3 { fill: var(--heat-three); background: var(--heat-three); }
+.heat-4 { fill: var(--heat-four); background: var(--heat-four); }
+.heat-5 { fill: var(--heat-five); background: var(--heat-five); }
+.heat-swatch { display: inline-block; width: 14px; height: 14px; border: 1px solid var(--border); border-radius: 2px; }
+.map-select { display: block; width: 100%; min-width: 0; border: 1px solid var(--input); border-radius: var(--radius); padding: .65rem .75rem; background: var(--background); color: var(--foreground); font-size: 14px; }
+.map-select:disabled { opacity: .5; }
+.map-select:focus { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (max-width: 640px) { .map-surface { height: 480px; } }
+@media (prefers-reduced-motion: reduce) { .map-region { transition: none; } }

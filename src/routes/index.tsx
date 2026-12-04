@@ -1,13 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Check, FlaskConical, Leaf, MapPin, Package, Search, ShoppingBasket, Sprout, Tractor, Truck, Users, Wheat } from "lucide-react";
-import { initialListings } from "../components/mock-data";
+import { useMarket } from "../components/market-context";
 import { Button } from "../components/ui/button";
 import { ApprovalButtons, CropCard, GroupFields, PostCrop, Status, Thread, field, money, type UpdateFn } from "../components/market-ui";
 import { VoiceAssistant } from "../components/voice-assistant";
 import { availableQty, ownsListing, ownsOffer, people, personName, proposeFare, requestPurchase, requestSample, respondFare, respondPurchase, respondSample, useOwnDriver, validMembers, type Listing, type Member, type Offer, type Person, type Role } from "../lib/market";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { listing?: string } => typeof search["listing"] === "string" ? { listing: search["listing"] } : {},
   head: () => ({ meta: [
     { title: "Biponi — Fair farm prices, zero middlemen" },
     { name: "description", content: "Buy and sell harvests directly with Biponi. Explore group trades, partial orders, crop samples and farmer-approved offers." },
@@ -21,9 +22,7 @@ export const Route = createFileRoute("/")({
 
 const roleInfo = { farmer: { label: "Farmer", icon: Tractor, id: "F001" }, buyer: { label: "Buyer", icon: ShoppingBasket, id: "B001" }, driver: { label: "Driver", icon: Truck, id: "D001" } };
 function Index() {
-  const [role, setRole] = useState<Role>("buyer");
-  const [identity, setIdentity] = useState("B001");
-  const [listings, setListings] = useState<Listing[]>(initialListings);
+  const { role, setRole, identity, setIdentity, listings, setListings } = useMarket();
   const me = people.find((p) => p.id === identity);
   const update: UpdateFn = (id, fn) => setListings((ls) => ls.map((l) => l.id === id ? fn(l) : l));
   if (!me) return null;
@@ -33,6 +32,7 @@ function Index() {
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         <a href="/" className="flex items-center gap-2.5 text-primary" aria-label="Biponi home"><span className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground"><Sprout className="size-6" /></span><span className="font-display text-3xl font-bold">Biponi<span className="ml-1 text-accent-foreground">.</span></span></a>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {role !== "driver" && <Button variant="outline" asChild><Link to="/crop-map"><MapPin />ফসল মানচিত্র</Link></Button>}
           <span className="hidden rounded bg-muted px-2 py-1 text-xs text-muted-foreground sm:inline">Demo workspace</span>
           <label className="flex items-center gap-2 rounded-md border bg-background px-2.5 py-2 text-sm"><Icon className="size-4 text-primary" /><select aria-label="Choose your role" value={role} onChange={(e) => { const value = e.target.value as Role; setRole(value); setIdentity(roleInfo[value].id); }} className="min-w-0 bg-transparent font-medium outline-none">{Object.entries(roleInfo).map(([value, info]) => <option key={value} value={value}>{info.label}</option>)}</select></label>
           <select aria-label="Choose demo account" value={identity} onChange={(e) => setIdentity(e.target.value)} className="max-w-52 rounded-md border bg-background px-2.5 py-2 text-xs outline-none">{people.filter((p) => p.role === role).map((p) => <option key={p.id} value={p.id}>{p.id} · {p.name}</option>)}</select>
@@ -42,7 +42,7 @@ function Index() {
     <section className="border-b bg-secondary/40">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-7 sm:px-6 sm:py-9">
         <div><p className="mb-2 flex items-center gap-2 text-xs font-medium uppercase text-primary"><Leaf className="size-4" />{role === "buyer" ? "Fresh from Bangladesh’s farms" : role === "farmer" ? "Your farm, your price" : "Harvests on the move"}</p><h1 className="font-display text-3xl font-bold sm:text-4xl">Fair farm prices, zero middlemen</h1><p className="mt-3 text-sm text-muted-foreground">{me.name} <span className="mx-1">/</span> {me.id} <span className="mx-1">/</span> {me.location}</p></div>
-        <Tractor aria-hidden="true" className="hidden size-24 shrink-0 text-primary/30 md:block" strokeWidth={1} />
+        {role !== "driver" ? <Button variant="secondary" className="hidden sm:inline-flex" asChild><Link to="/crop-map"><MapPin />ফসল মানচিত্র<ArrowRight /></Link></Button> : <Tractor aria-hidden="true" className="hidden size-24 shrink-0 text-primary/30 md:block" strokeWidth={1} />}
       </div>
     </section>
     <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
@@ -56,13 +56,15 @@ function Index() {
 }
 
 function BuyerView({ listings, me, update }: { listings: Listing[]; me: Person; update: UpdateFn }) {
+  const { listing: selectedListing } = Route.useSearch();
   const [tab, setTab] = useState("market");
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All harvests");
   const orders = listings.flatMap((l) => l.offers.filter((o) => ownsOffer(o, me.id)).map((o) => ({ l, o })));
   const samples = listings.flatMap((l) => l.samples.filter((s) => s.buyerId === me.id).map((s) => ({ l, s })));
-  const shown = listings.filter((l) => (category === "All harvests" || (category === "Group lots" ? l.members.length > 0 : l.category === category)) && `${l.crop} ${l.location} ${personName(l.farmerId)}`.toLowerCase().includes(query.toLowerCase()));
+  const shown = listings.filter((l) => (!selectedListing || l.id === selectedListing) && (category === "All harvests" || (category === "Group lots" ? l.members.length > 0 : l.category === category)) && `${l.crop} ${l.location} ${personName(l.farmerId)}`.toLowerCase().includes(query.toLowerCase()));
   return <div className="space-y-6">
+    {selectedListing && <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3"><span className="text-sm text-primary">ফসল মানচিত্র থেকে নির্বাচিত পোস্ট</span><Button variant="outline" size="sm" asChild><Link to="/" search={{}}>সব পোস্ট দেখুন</Link></Button></div>}
     <div className="grid grid-cols-3 gap-3 border-b pb-5">{[{ icon: Sprout, value: listings.length, label: "Fresh listings" }, { icon: Users, value: listings.filter((l) => l.members.length > 0).length, label: "Group harvests" }, { icon: Package, value: orders.length, label: "Your orders" }].map(({ icon: Icon, value, label }) => <div key={label} className="flex items-center gap-3"><Icon className="hidden size-7 text-primary sm:block" /><div><p className="text-xl font-semibold">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div></div>)}</div>
     <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex gap-2"><Button variant={tab === "market" ? "default" : "outline"} onClick={() => setTab("market")}><ShoppingBasket />Marketplace</Button><Button variant={tab === "orders" ? "default" : "outline"} onClick={() => setTab("orders")}><Package />My requests ({orders.length + samples.length})</Button></div>{tab === "market" && <label className="relative w-full sm:w-72"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" /><input aria-label="Search crops or districts" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search crops or districts…" className={`${field} pl-9`} /></label>}</div>
     {tab === "market" ? <><div className="flex flex-wrap gap-2">{["All harvests", "Vegetable", "Fruit", "Grain", "Group lots"].map((c) => <Button key={c} size="sm" variant={category === c ? "secondary" : "ghost"} onClick={() => setCategory(c)}>{c === "Group lots" && <Users />}{c === "Grain" && <Wheat />}{c}</Button>)}</div><div className="flex items-end justify-between gap-2"><h2 className="font-display text-2xl font-semibold">{category === "Group lots" ? "Bigger harvests, together" : "From the fields"}</h2><span className="text-xs text-muted-foreground">{shown.length} listings</span></div><div className="grid items-start gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{shown.map((l) => <CropCard key={l.id} listing={l}><PurchaseForm listing={l} me={me} update={update} /><Thread listing={l} me={me} update={update} /></CropCard>)}</div>{shown.length === 0 && <p className="py-12 text-center text-muted-foreground">No harvests match your search.</p>}</> : <div className="space-y-5">

@@ -6,7 +6,7 @@ export type Fare = { id: string; driverId: string; price: number; status: "pendi
 export type Delivery = { transport: "open" | "own" | "taken"; fares: Fare[]; driverId?: string; fare?: number; progress: number };
 export type Offer = { id: string; buyerId: string; qty: number; price: number; members: Member[]; status: "pending" | "accepted" | "rejected"; delivery?: Delivery };
 export type Sample = { id: string; buyerId: string; qty: number; note: string; status: "pending" | "approved" | "declined" };
-export type Listing = { id: string; crop: string; category: string; farmerId: string; location: string; qty: number; unit: string; price: number; harvest: string; description: string; image: string; members: Member[]; messages: Message[]; offers: Offer[]; samples: Sample[] };
+export type Listing = { id: string; crop: string; category: string; farmerId: string; location: string; upazila?: string; union?: string; village?: string; qty: number; unit: string; price: number; harvest: string; description: string; image: string; members: Member[]; messages: Message[]; offers: Offer[]; samples: Sample[] };
 
 export const people: Person[] = [
   { id: "F001", name: "Rahim Uddin", role: "farmer", location: "Bogura" },

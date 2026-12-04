@@ -32,3 +32,6 @@ use the editor.
 ## Mock marketplace architecture
 - Keep marketplace approvals and quantity/group validation in browser-safe pure functions in `src/lib/market.ts`, with concrete rule tests; all mock data remains in React memory and resets on reload.
 - Store uploaded mock photos as browser data URLs, never send them to a server; the site is a frontend-only demonstration.
+- Share in-memory marketplace state through the root MarketProvider so map navigation preserves posts and role selection without persistence.
+- Keep crop analytics pure in src/lib/crop-analysis.ts, separate mass units from item counts, and never present demo yield as measured soil suitability.
+- Use bundled geoBoundaries district/local polygons and Bangladesh Geocode names for the map; union/village filters are names only because no verified boundaries are supplied.

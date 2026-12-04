@@ -2,6 +2,8 @@ import { useState, type ReactNode, type FormEvent } from "react";
 import { CalendarDays, Check, MapPin, MessageCircle, Send, Sprout, Upload, Users, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { availableQty, people, personName, validMembers, type Listing, type Member, type Person, type Role } from "../lib/market";
+import geography from "../data/bangladesh-map.json";
+import { normalizedDistrict } from "../lib/crop-analysis";
 
 export type UpdateFn = (id: string, fn: (listing: Listing) => Listing) => void;
 export const field = "w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
@@ -70,6 +72,13 @@ export function PostCrop({ me, add }: { me: Person; add: (l: Listing) => void })
   const [members, setMembers] = useState<Member[]>([{ id: me.id, qty: 0 }]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [upazila, setUpazila] = useState("");
+  const [union, setUnion] = useState("");
+  const [village, setVillage] = useState("");
+  const district = geography.districts.find(d => normalizedDistrict(d.name) === normalizedDistrict(form.location) || d.bn === form.location);
+  const localAreas = geography.upazilas.filter(u => u.district === district?.id);
+  const local = localAreas.find(u => u.bn === upazila);
+  const unionAreas = geography.unions.filter(u => u.upazila === local?.code);
   const set = (key: keyof typeof form, value: string) => setForm((f) => ({ ...f, [key]: value }));
   function submit(e: FormEvent) {
     e.preventDefault(); setError("");
@@ -77,7 +86,7 @@ export function PostCrop({ me, add }: { me: Person; add: (l: Listing) => void })
     if (!image) { setError("Choose a product photo first."); return; }
     if (!validMembers(group ? members : [], "farmer", me.id, qty)) { setError("Choose two or three farmers and enter each farm’s quantity."); return; }
     if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(Number(form.price)) || Number(form.price) <= 0) { setError("Enter a positive quantity and price."); return; }
-    add({ id: crypto.randomUUID(), crop: form.crop.trim(), category: form.category, farmerId: me.id, location: form.location, qty, unit: form.unit, price: Number(form.price), harvest: form.harvest, description: form.description, image, members: group ? members : [], messages: [], offers: [], samples: [] });
+    add({ id: crypto.randomUUID(), crop: form.crop.trim(), category: form.category, farmerId: me.id, location: form.location, ...(upazila ? { upazila } : {}), ...(union ? { union } : {}), ...(village.trim() ? { village: village.trim() } : {}), qty, unit: form.unit, price: Number(form.price), harvest: form.harvest, description: form.description, image, members: group ? members : [], messages: [], offers: [], samples: [] });
     setNotice(`${form.crop} listed successfully.`); setForm({ ...form, crop: "", qty: "", price: "", harvest: "", description: "" }); setImage(""); setFileName(""); setMembers([{ id: me.id, qty: 0 }]);
   }
   return <form onSubmit={submit} className="space-y-4">
@@ -87,7 +96,9 @@ export function PostCrop({ me, add }: { me: Person; add: (l: Listing) => void })
     <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium">Category<select value={form.category} onChange={(e) => set("category", e.target.value)} className={`${field} mt-1`}>{["Vegetable", "Fruit", "Grain", "Other"].map((c) => <option key={c}>{c}</option>)}</select></label><label className="text-xs font-medium">Unit<select value={form.unit} onChange={(e) => set("unit", e.target.value)} className={`${field} mt-1`}>{["kg", "maund", "ton", "piece"].map((c) => <option key={c}>{c}</option>)}</select></label></div>
     {group ? <GroupFields role="farmer" me={me} members={members} setMembers={setMembers} unit={form.unit} /> : <label className="block text-xs font-medium">Available quantity ({form.unit})<input required type="number" min="0.01" step="any" value={form.qty} onChange={(e) => set("qty", e.target.value)} className={`${field} mt-1`} /></label>}
     <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium">Price (৳/{form.unit})<input required type="number" min="0.01" step="any" value={form.price} onChange={(e) => set("price", e.target.value)} className={`${field} mt-1`} /></label><label className="text-xs font-medium">Harvest date<input required type="date" value={form.harvest} onChange={(e) => set("harvest", e.target.value)} className={`${field} mt-1`} /></label></div>
-    <label className="block text-xs font-medium">District<input required value={form.location} onChange={(e) => set("location", e.target.value)} className={`${field} mt-1`} /></label>
+    <label className="block text-xs font-medium">District<input required value={form.location} onChange={(e) => { set("location", e.target.value); setUpazila(""); setUnion(""); setVillage(""); }} className={`${field} mt-1`} /></label>
+    <div className="grid grid-cols-2 gap-3"><label className="text-xs font-medium">উপজেলা (ঐচ্ছিক)<select aria-label="Post upazila" disabled={!district} value={upazila} onChange={e => { setUpazila(e.target.value); setUnion(""); }} className={`${field} mt-1`}><option value="">নির্বাচন করুন</option>{localAreas.map(u => <option key={u.id} value={u.bn}>{u.bn}</option>)}</select></label><label className="text-xs font-medium">ইউনিয়ন (ঐচ্ছিক)<select aria-label="Post union" disabled={!local} value={union} onChange={e => setUnion(e.target.value)} className={`${field} mt-1`}><option value="">নির্বাচন করুন</option>{unionAreas.map(u => <option key={u.id} value={u.bn}>{u.bn}</option>)}</select></label></div>
+    <label className="block text-xs font-medium">গ্রাম (ঐচ্ছিক)<input aria-label="Post village" value={village} onChange={e => setVillage(e.target.value)} className={`${field} mt-1`} /></label>
     <label className="block text-xs font-medium">Crop details<textarea rows={3} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Variety, quality, packing…" className={`${field} mt-1`} /></label>
     <label className="block cursor-pointer rounded-md border border-dashed border-primary/40 bg-secondary/30 p-4 text-center text-sm"><Upload className="mx-auto mb-2 size-6 text-primary" /><span className="block font-medium">{fileName || "Upload product photo"}</span><input key={fileName || "empty"} type="file" accept="image/*" aria-label="Upload product photo" className="mt-3 block w-full min-w-0 text-xs file:mr-2 file:rounded file:border-0 file:bg-secondary file:px-2 file:py-1 file:text-secondary-foreground" onChange={(e) => {
       const file = e.target.files?.[0]; if (!file) return;

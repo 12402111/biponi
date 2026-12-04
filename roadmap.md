@@ -6,3 +6,6 @@
 - [x] Test approval rules and browser flows; publish updated public link.
 - [x] Add a Bangla voice assistant with five role-specific numbered services and demo follow-up questions.
 - [x] Test the voice-menu rules and browser flow; publish the update.
+- [x] Add Bangla crop map with district/upazila navigation, 11 crops, availability and dummy previous-year yield.
+- [x] Connect map selections to current marketplace posts and test both roles.
+- [ ] Verify mobile/desktop map and publish.
