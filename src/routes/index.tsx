@@ -33,7 +33,7 @@ function Index() {
   return <div className="min-h-screen bg-background">
     <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <a href="/" className="flex items-center gap-2.5 text-primary" aria-label={t("Biponi home")}><span className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground"><Sprout className="size-6" /></span><span className="font-display text-3xl font-bold">{t("Biponi")}<span className="ml-1 text-accent-foreground">{t(".")}</span></span></a>
+        <a href="/" className="flex items-center gap-2.5 text-primary" aria-label={t("Biponi home")}><span className="flex size-10 items-center justify-center rounded-md bg-primary text-primary-foreground"><Sprout className="size-6" /></span><span className="font-display text-3xl font-bold">{t("Biponi")}<span className="ml-1 text-accent-foreground">{t("")}</span></span></a>
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {role !== "driver" && <Button variant="outline" asChild><Link to="/crop-map"><MapPin />{t("ফসল মানচিত্র")}</Link></Button>}
           <LanguageSelect /><span className="hidden rounded bg-muted px-2 py-1 text-xs text-muted-foreground sm:inline">{t("Demo workspace")}</span>
