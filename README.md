@@ -1,26 +1,32 @@
-# Biponi_
+# Biponi
 
-I want to build an frontend base mockup website and create a public link with some dummy data's and etc no backend no database ,,,here is the first work  like general ebsitei want to build one for farmers here farmers can upload their products with estimatedharvest date and all detail about their crops or vegetable buyers and factories and market seller can buy by negotiating the farmers so direct reply to the post can be given   it deleted the middlemen who is the culprit for farmers loss and buyers loss ,,so work is simple u need to now create an ui with sme mock data's and images with options to buy for the buyersui view for farmers ui they can sell by uploading ,,and third view is for drivers it's simple also when s farmers crop or product is confirmed by a buyer our website directly track their location  and option is createdas vehicle if buyer click I already have driver then app will be showing  occupied by a driver if not occupied then driver can confirm it may be negotiation with the buyer ,,for simple ui now no pass and Gmail etc needed u keep three drop-down ,,farmer buyer driver whihever clicked that ui will be shown,,give the public link that can be accessible from anywhere
+**Repository:** https://github.com/12402111/biponi
 
-This project was built with [Lovable](https://lovable.dev).
+## Project idea
 
-**Live app**: https://biponi1.lovable.app
+Biponi is a frontend demo for a crop marketplace and agricultural information website. The aim is to create a simple, public website with sample products and dummy data that looks ready for real use.
 
-## Build with Lovable
+This first version is only a visual/mockup website. It does not use a backend or database.
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/924fc1ec-847a-40e1-92da-23f162a822a7).
+## Features
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+- Browse crop and agricultural marketplace information
+- View sample listings and demo data
+- Explore different locations and areas
+- Responsive frontend interface
+- No login, database, or server required
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+This project uses TypeScript, CSS, and JavaScript.
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+git clone https://github.com/12402111/biponi.git
+cd biponi
+npm install
 npm run dev
 ```
+
+## Status
+
+This repository is an early frontend draft and will be developed and edited further.
